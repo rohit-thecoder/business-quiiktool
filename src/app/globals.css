@@ -54,3 +54,6 @@ html[data-theme=dark] [data-tone]{--tone:#a0bfff;--tone-bg:#223657;--tone-grid:#
 .calculatorSrOnly{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 @media(prefers-reduced-motion:reduce){.animatedPrimary,.animatedRow,.calculatedActions{animation:none!important}}
 @media(max-width:650px){.calculateButton{min-height:50px}.resultPanel{scroll-margin-top:80px}.animatedRow .countingValue{white-space:normal;overflow-wrap:anywhere}.animatedRow strong{text-align:right}}
+
+/* Weekly time-card layout */
+.timeCardHelp{font-size:13px;color:var(--muted);background:var(--soft);padding:12px 14px;border-radius:10px}.fields.timeCardFields{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px 10px}.timeCardFields label{min-width:0}.timeCardFields input{padding-inline:8px;font-size:14px}.timeCardFields label:nth-child(3n+1){border-left:2px solid var(--line);padding-left:8px}@media(max-width:500px){.fields.timeCardFields{grid-template-columns:repeat(2,minmax(0,1fr))}.timeCardFields label:nth-child(3n){grid-column:1/-1;margin-bottom:6px}.timeCardFields label:nth-child(n+22){grid-column:auto}.timeCardFields label:nth-child(3n+1){padding-left:0;border-left:0}}

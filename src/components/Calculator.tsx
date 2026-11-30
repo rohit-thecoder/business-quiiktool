@@ -1,12 +1,14 @@
 "use client";
 import {useRouter} from "next/navigation";
 import {useEffect,useState,useRef,type FormEvent} from "react";
-import {findTool,defaults,evaluate,type Result,type Values} from "../lib/tools";
+import {findTool,evaluate,type Field,type Result,type Values} from "../lib/tools";
 import {money,number} from "../lib/site";
 import {load,save,download,csvCell} from "../lib/storage";
 import {Icon} from "./Visuals";
 
 const format=(r:Result)=>r.unit==="usd"?money(r.value):number(r.value)+(r.unit==="percent"?"%":r.unit==="ratio"?"x":r.unit==="hours"?" hours":r.unit==="months"?" months":"");
+const initialInputs=(fields:Field[])=>Object.fromEntries(fields.map(f=>[f.id,f.input==="time"?String(Math.floor(f.value/60)).padStart(2,"0")+":"+String(f.value%60).padStart(2,"0"):String(f.value)]));
+function parseInput(field:Field,raw:string){if(!raw.trim())return NaN;if(field.input==="time"){if(!/^\d{2}:\d{2}$/.test(raw))return NaN;const [h,m]=raw.split(":").map(Number);return h<24&&m<60?h*60+m:NaN}return Number(raw)}
 type Calculation={id:number;values:Values;results:Result[]};
 
 function AnimatedResults({results}:{results:Result[]}){
@@ -31,7 +33,7 @@ function AnimatedResults({results}:{results:Result[]}){
 export default function Calculator({slug}:{slug:string}){
  const router=useRouter();
  const t=findTool(slug)!;
- const [inputs,setInputs]=useState<Record<string,string>>(()=>Object.fromEntries(t.fields.map(f=>[f.id,String(f.value)])));
+ const [inputs,setInputs]=useState<Record<string,string>>(()=>initialInputs(t.fields));
  const [calculation,setCalculation]=useState<Calculation|null>(null);
  const [comparison,setComparison]=useState<Result[]|null>(null);
  const [message,setMessage]=useState("");
@@ -42,7 +44,7 @@ export default function Calculator({slug}:{slug:string}){
  const results=calculation?.results??[];
  function calculate(e:FormEvent<HTMLFormElement>){
   e.preventDefault();
-  const values=Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.trim()===""?NaN:Number(v)])) as Values;
+  const values=Object.fromEntries(t.fields.map(f=>[f.id,parseInput(f,inputs[f.id]??"")])) as Values;
   try{
    const next=evaluate(t,values);
    sequence.current+=1;
@@ -59,7 +61,7 @@ export default function Calculator({slug}:{slug:string}){
   setEdited(Boolean(calculation)||edited);setCalculation(null);setError("");setMessage("");
  }
  function reset(){
-  setInputs(Object.fromEntries(Object.entries(defaults(t)).map(([k,v])=>[k,String(v)])));
+  setInputs(initialInputs(t.fields));
   setCalculation(null);setComparison(null);setMessage("");setError("");setEdited(false);
  }
  function persist(){
@@ -71,7 +73,8 @@ export default function Calculator({slug}:{slug:string}){
  return <section className="calculator" aria-label={t.title}>
  <form className="panel calculatorForm" onSubmit={calculate} noValidate>
   <div className="eyebrow">YOUR ASSUMPTIONS</div><h2>Enter your details</h2><p className="muted">Illustrative values. Replace them with your own costs, then select Calculate.</p>
-  <div className="fields">{t.fields.map(f=><label key={f.id}>{f.label}<input type="number" min={f.min} max={f.max} step={f.step} value={inputs[f.id]} onChange={e=>change(f.id,e.target.value)}/></label>)}</div>
+  {slug==="time-card-calculator"&&<p className="timeCardHelp">Use 12- or 24-hour clock inputs as shown by your browser. Set both times equal and break to zero for days off. An earlier end time means the shift ends after midnight.</p>}
+  <div className={slug==="time-card-calculator"?"fields timeCardFields":"fields"}>{t.fields.map(f=><label key={f.id}>{f.label}<input type={f.input==="time"?"time":"number"} min={f.input==="time"?undefined:f.min} max={f.input==="time"?undefined:f.max} step={f.input==="time"?60:f.step} value={inputs[f.id]} onChange={e=>change(f.id,e.target.value)}/></label>)}</div>
   {error&&<p role="alert" className="error calculatorError">{error}</p>}
   <div className="calculateActions"><button className="calculateButton" type="submit"><Icon name="calculator" size={21}/><span>Calculate</span><Icon name="arrow" size={20}/></button><div className="actions"><button type="button" className="secondary" onClick={reset}>Reset</button><button type="button" className="secondary" onClick={favorite}>☆ Favorite</button></div></div>
  </form>
@@ -80,7 +83,7 @@ export default function Calculator({slug}:{slug:string}){
   <div className="calculatorSrOnly" role="status" aria-live="polite" aria-atomic="true">{calculation?"Calculation complete. "+results.map(r=>r.label+": "+format(r)).join(". "):edited?"Inputs changed. Calculate again to update results.":""}</div>
   {calculation?<AnimatedResults key={calculation.id} results={results}/>:<div className="calculatorEmpty"><div className="calculatorEmptyGrid" aria-hidden="true"/><span className="calculatorEmptyIcon"><Icon name="chart" size={30}/></span><h3>{edited?"Ready to recalculate?":"Your results will appear here"}</h3><p>{edited?"Your inputs have changed. Press Calculate to see the updated results.":error?"Correct the highlighted input requirements, then press Calculate again.":"Enter your details and press Calculate to see your estimated results and breakdown."}</p></div>}
   {calculation&&<div className="actions calculatedActions"><button onClick={persist}>Save scenario</button><button className="secondary" onClick={()=>download(slug+".csv",["Metric,Value,Unit",...results.map(r=>[r.label,r.value.toFixed(2),r.unit].map(csvCell).join(","))].join("\n"),"text/csv")}>Export CSV</button><button className="secondary" onClick={async()=>{try{await navigator.clipboard.writeText(results.map(r=>r.label+": "+format(r)).join("\n"));setMessage("Results copied.")}catch{setMessage("Clipboard unavailable.")}}}>Copy</button><button className="secondary" onClick={()=>setComparison(results)}>Compare scenario</button>{t.category==="Service pricing"&&<button className="secondary" onClick={()=>{if(save("quote-transfer",{description:t.title,price:results[2]?.value??results[0].value,tax:calculation.values.tax??0}))router.push("/tools/business-quote-generator/");else setMessage("Storage unavailable.")}}>Create quote</button>}</div>}
-  {comparison&&<div className="scenarioComparison"><h3>Scenario comparison</h3><p className="muted">Edit inputs and press Calculate to compare against the saved baseline.</p>{comparison.map((r,i)=><div className="resultRow" key={r.label}><span>{r.label}</span><span>{format(r)} → {results[i]?format(results[i]):"—"}</span></div>)}<button className="secondary" onClick={()=>setComparison(null)}>Clear comparison</button></div>}
+  {comparison&&<div className="scenarioComparison"><h3>Scenario comparison</h3><p className="muted">Edit inputs and press Calculate to compare against the saved baseline.</p>{comparison.map(r=>{const current=results.find(x=>x.label===r.label);return <div className="resultRow" key={r.label}><span>{r.label}</span><span>{format(r)} → {current?format(current):"—"}</span></div>})}<button className="secondary" onClick={()=>setComparison(null)}>Clear comparison</button></div>}
   <p role="status" className="muted">{message}</p><p className="fine">Estimates only. Review your real costs, local requirements and tax treatment before making business decisions.</p>
  </div></section>
 }
