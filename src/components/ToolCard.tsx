@@ -1,0 +1,4 @@
+import Link from "next/link";
+import {Icon,categoryStyle} from "./Visuals";
+export type CardEntry={slug:string;title:string;description:string;category:string};
+export default function ToolCard({entry}:{entry:CardEntry}){const {icon,tone}=categoryStyle(entry.category);return <Link href={"/tools/"+entry.slug+"/"} className="toolCard tile" data-tone={tone}><div className="cardGrid" aria-hidden="true"/><Icon name={icon} className="cardWatermark" size={100}/><div className="cardTop"><span className="toolIcon"><Icon name={icon} size={24}/></span><span className="cardCategory">{entry.category}</span></div><h3>{entry.title}</h3><p>{entry.description}</p><div className="cardBottom"><span>{entry.category==="Documents"?"Create document":"Open calculator"}</span><span className="cardArrow"><Icon name="arrow" size={19}/></span></div></Link>}
