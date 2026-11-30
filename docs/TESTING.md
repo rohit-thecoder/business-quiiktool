@@ -1,0 +1,2 @@
+# Verification status
+Automated Bun tests are authored, not executed in the connector environment. No dependency install, TypeScript, lint, Next static build, browser, accessibility, security audit, PDF validation or performance measurement has been run. Do not describe this revision as production-ready. Run commands from HOSTINGER-DEPLOYMENT.md; inspect all routes, mobile navigation, copy and save actions, draft restoration, PDF pagination, currency rounding, keyboard use and invalid values. Check dependency advisories, build outputs and broken links before release.

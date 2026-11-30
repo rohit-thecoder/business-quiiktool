@@ -1,0 +1,17 @@
+import {test,expect} from "bun:test";
+import {tools,findTool,evaluate,defaults} from "../src/lib/tools";
+import {totals} from "../src/lib/documents";
+const run=(slug:string,values:Record<string,number>={})=>{const t=findTool(slug)!;return evaluate(t,{...defaults(t),...values})};
+test("all default calculations are finite",()=>{for(const t of tools)expect(evaluate(t,defaults(t)).every(r=>Number.isFinite(r.value))).toBe(true)});
+test("profit",()=>{expect(run("profit-margin-calculator")[0].value).toBe(300);expect(run("profit-margin-calculator")[1].value).toBe(30)});
+test("markup",()=>expect(run("markup-calculator")[0].value).toBe(125));
+test("break-even",()=>expect(run("break-even-calculator")[0].value).toBe(50));
+test("CAC",()=>expect(run("customer-acquisition-cost-calculator")[0].value).toBe(50));
+test("ROAS",()=>expect(run("roas-calculator")[0].value).toBe(4));
+test("zero-rate loan",()=>expect(run("business-loan-calculator")[0].value).toBe(1000));
+test("runway",()=>expect(run("business-runway-calculator")[0].value).toBe(5));
+test("overtime",()=>expect(run("overtime-pay-calculator")[0].value).toBe(950));
+test("target margin",()=>expect(run("retail-price-calculator",{cost:100,shipping:0,margin:25})[0].value).toBeCloseTo(133.34,2));
+test("invalid denominators",()=>{expect(()=>run("profit-margin-calculator",{revenue:0})).toThrow();expect(()=>run("break-even-calculator",{price:30})).toThrow();expect(()=>run("service-business-pricing-calculator",{margin:99,fee:3})).toThrow();expect(()=>run("business-runway-calculator",{burn:0})).toThrow()});
+test("document totals",()=>expect(totals([{description:"Job",quantity:"2",price:"50"}],10,10,20).balance).toBe(79));
+test("document rejects invalid price",()=>expect(()=>totals([{description:"Job",quantity:"1",price:"-2"}],0,0,0)).toThrow());
