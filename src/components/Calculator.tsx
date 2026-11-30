@@ -7,8 +7,8 @@ import {load,save,download,csvCell} from "../lib/storage";
 import {Icon} from "./Visuals";
 
 const format=(r:Result)=>r.unit==="usd"?money(r.value):number(r.value)+(r.unit==="percent"?"%":r.unit==="ratio"?"x":r.unit==="hours"?" hours":r.unit==="months"?" months":"");
-const initialInputs=(fields:Field[])=>Object.fromEntries(fields.map(f=>[f.id,f.input==="time"?String(Math.floor(f.value/60)).padStart(2,"0")+":"+String(f.value%60).padStart(2,"0"):String(f.value)]));
-function parseInput(field:Field,raw:string){if(!raw.trim())return NaN;if(field.input==="time"){if(!/^\d{2}:\d{2}$/.test(raw))return NaN;const [h,m]=raw.split(":").map(Number);return h<24&&m<60?h*60+m:NaN}return Number(raw)}
+const initialInputs=(fields:Field[])=>Object.fromEntries(fields.map(f=>[f.id,f.input==="date"?new Date(f.value*86400000).toISOString().slice(0,10):f.input==="time"?String(Math.floor(f.value/60)).padStart(2,"0")+":"+String(f.value%60).padStart(2,"0"):String(f.value)]));
+function parseInput(field:Field,raw:string){if(!raw.trim())return NaN;if(field.input==="date"){if(!/^\d{4}-\d{2}-\d{2}$/.test(raw))return NaN;const d=Date.parse(raw+"T00:00:00Z");return Number.isFinite(d)&&new Date(d).toISOString().slice(0,10)===raw?d/86400000:NaN}if(field.input==="time"){if(!/^\d{2}:\d{2}$/.test(raw))return NaN;const [h,m]=raw.split(":").map(Number);return h<24&&m<60?h*60+m:NaN}return Number(raw)}
 type Calculation={id:number;values:Values;results:Result[]};
 
 function AnimatedResults({results}:{results:Result[]}){
@@ -74,7 +74,7 @@ export default function Calculator({slug}:{slug:string}){
  <form className="panel calculatorForm" onSubmit={calculate} noValidate>
   <div className="eyebrow">YOUR ASSUMPTIONS</div><h2>Enter your details</h2><p className="muted">Illustrative values. Replace them with your own costs, then select Calculate.</p>
   {slug==="time-card-calculator"&&<p className="timeCardHelp">Use 12- or 24-hour clock inputs as shown by your browser. Set both times equal and break to zero for days off. An earlier end time means the shift ends after midnight.</p>}
-  <div className={slug==="time-card-calculator"?"fields timeCardFields":"fields"}>{t.fields.map(f=><label key={f.id}>{f.label}<input type={f.input==="time"?"time":"number"} min={f.input==="time"?undefined:f.min} max={f.input==="time"?undefined:f.max} step={f.input==="time"?60:f.step} value={inputs[f.id]} onChange={e=>change(f.id,e.target.value)}/></label>)}</div>
+  <div className={slug==="time-card-calculator"?"fields timeCardFields":"fields"}>{t.fields.map(f=><label key={f.id}>{f.label}<input type={f.input||"number"} min={f.input==="date"?new Date(f.min*86400000).toISOString().slice(0,10):f.input==="time"?undefined:f.min} max={f.input==="date"?new Date(f.max*86400000).toISOString().slice(0,10):f.input==="time"?undefined:f.max} step={f.input==="time"?60:f.step} value={inputs[f.id]} onChange={e=>change(f.id,e.target.value)}/></label>)}</div>
   {error&&<p role="alert" className="error calculatorError">{error}</p>}
   <div className="calculateActions"><button className="calculateButton" type="submit"><Icon name="calculator" size={21}/><span>Calculate</span><Icon name="arrow" size={20}/></button><div className="actions"><button type="button" className="secondary" onClick={reset}>Reset</button><button type="button" className="secondary" onClick={favorite}>☆ Favorite</button></div></div>
  </form>
