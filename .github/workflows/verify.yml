@@ -23,6 +23,7 @@ jobs:
       - run: bun test
       - run: bun run build
       - run: test -f out/index.html && test -f out/sitemap.xml && test -f out/robots.txt && test -f out/tools/profit-margin-calculator/index.html
+      - run: bun scripts/verify-export.ts
       - uses: actions/upload-artifact@v4
         with:
           name: hostinger-static-export

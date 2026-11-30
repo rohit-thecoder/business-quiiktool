@@ -1,4 +1,11 @@
-# Advertising and analytics
-Ads and analytics are intentionally inactive in this revision. The .env.example provides planned configuration names, not working integration. Do not enable ads until certified CMP integration and placement review are completed. Configure Google Privacy & Messaging for applicable visitors. Never send document contents or private figures to ad/analytics services. Verify approval and the root-domain ads.txt with actual publisher ID, then review subdomain handling. Do not publish placeholder identifiers.
-https://support.google.com/adsense/answer/13554116
-https://support.google.com/adsense/answer/48182
+# AdSense launch checklist (ads OFF by default)
+This static build does not load advertising or analytics scripts. The publisher will complete monetization separately. No fake publisher ID, ad unit or ads.txt is shipped.
+1. Confirm ownership and AdSense status for quiiktool.com, including handling of business.quiiktool.com in your account. Do not assume each subdomain is separately approved or automatically earning.
+2. If the dashboard requests a meta verification tag, set NEXT_PUBLIC_ADSENSE_CLIENT_ID=ca-pub-[your actual 16 digits] in the build environment. The layout emits only the verification meta tag; it does not serve ads. Rebuild and deploy. Root domain verification may need changes on the main site.
+3. Use Google's actual authorized seller line in root https://quiiktool.com/ads.txt. Follow Google's subdomain ads.txt instructions if relevant; never replace the main site's entries blindly. Check crawler access.
+4. Review publisher policies, unique content, navigation, mobile layout, privacy and contact pages. No approval guarantee.
+5. Configure Google Privacy & messaging or a certified CMP as applicable (EEA/UK/Switzerland; US state privacy and opt-out signals where applicable). Update privacy disclosures before enabling ads or analytics.
+6. Implement approved ad units and consent-aware loading in a later release. Keep ads clearly labeled and separated from Calculate, Reset, Export, PDF and navigation controls; never disguise ads as results or encourage clicks. Avoid blank placeholder boxes while ads are disabled. Reserve space only when serving ads to reduce layout shifts.
+7. Use Search Console and aggregate site metrics; never transmit calculator inputs, saved drafts, customer details or private financial values in analytics or advertising events.
+8. Test after deployment; the ENABLE_ADS and ENABLE_ANALYTICS flags remain reserved, not functional switches in this release.
+References: https://support.google.com/adsense/answer/7299563 ; https://support.google.com/adsense/answer/12169212 ; https://support.google.com/adsense/answer/9785052 ; https://support.google.com/adsense/answer/10502938 ; https://support.google.com/adsense/answer/16918505 ; https://support.google.com/adsense/answer/9560818
